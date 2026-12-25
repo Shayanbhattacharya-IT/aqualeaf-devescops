@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+android-agent/node_modules/
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+demo.env
+
+# Database and application data
+data/
+data-backup-*/
+demo-data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs and temporary files
+demo-logs/
+*.log
+demo-link.txt
+
+# Local tools and IDE configuration
+tools/
+.claude/
+android-agent/android/
+
+# Operating system
+.DS_Store
+Thumbs.db

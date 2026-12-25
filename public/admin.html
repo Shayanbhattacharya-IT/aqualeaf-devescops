@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Dashboard — AquaLeaf</title>
+  <meta name="theme-color" content="#0b3a5b">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="/" id="brand"></a>
+      <a href="#dashboard" data-view="dashboard">📊 Dashboard</a>
+      <a href="#bookings" data-view="bookings">🧾 Bookings <span class="nav-count hidden" id="pendingCount"></span></a>
+      <a href="#deliveries" data-view="deliveries">🚚 Deliveries</a>
+      <a href="#payments" data-view="payments">💳 Payments</a>
+      <a href="#customers" data-view="customers">👥 Customers</a>
+      <a href="#cans" data-view="cans">🫙 Cans &amp; deposits</a>
+      <a href="#billing" data-view="billing">💵 Billing</a>
+      <a href="#reports" data-view="reports">📈 Reports</a>
+      <a href="#ratings" data-view="ratings">⭐ Ratings</a>
+      <a href="#coupons" data-view="coupons">🎟️ Coupons &amp; referrals</a>
+      <a href="#areas" data-view="areas">🗺️ Areas &amp; time slots</a>
+      <a href="#products" data-view="products">💧 Products</a>
+      <a href="#staff" data-view="staff">🪪 Staff &amp; agents</a>
+      <a href="#settings" data-view="settings">⚙️ Settings</a>
+      <a href="#" id="logout" style="margin-top:18px">↩ Log out</a>
+    </aside>
+    <main class="main">
+      <div class="topbar">
+        <div class="row"><button class="btn ghost sm menu-toggle" id="menuBtn">☰</button><h1 id="viewTitle">Dashboard</h1></div>
+        <div class="row"><div class="row" id="viewActions"></div><div id="notifMount"></div></div>
+      </div>
+      <div id="view"><div class="empty">Loading…</div></div>
+    </main>
+  </div>
+  <script src="/js/common.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

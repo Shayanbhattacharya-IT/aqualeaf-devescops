@@ -1,0 +1,19 @@
+{
+  "name": "aqualeaf-agent-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Native Android wrapper for the AquaLeaf delivery agent app (system notifications)",
+  "scripts": {
+    "add-android": "cap add android && node scripts/patch-android.js",
+    "sync": "cap sync android",
+    "open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/local-notifications": "^6.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}

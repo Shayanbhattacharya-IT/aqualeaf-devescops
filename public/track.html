@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Track Delivery — AquaLeaf</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="header"></div>
+  <main class="container section">
+    <div class="card" style="max-width:720px;margin:0 auto 24px">
+      <h1 style="font-size:1.5rem">Track your delivery</h1>
+      <div class="chips" style="margin:12px 0 16px">
+        <button class="chip active" data-mode="tid">I have a tracking ID</button>
+        <button class="chip" data-mode="booking">Use booking no. + phone</button>
+      </div>
+      <form id="tidForm" class="row" novalidate>
+        <input name="tid" placeholder="Tracking ID, e.g. TRKAB12CD34" style="flex:1;min-width:200px;text-transform:uppercase" required aria-label="Tracking ID">
+        <button class="btn">Track</button>
+      </form>
+      <form id="bookingForm" class="row hidden" novalidate>
+        <input name="booking_no" placeholder="Booking no., e.g. BK000012" style="flex:1;min-width:160px;text-transform:uppercase" required aria-label="Booking number">
+        <input name="phone" placeholder="Phone number" style="flex:1;min-width:160px" required inputmode="tel" aria-label="Phone">
+        <button class="btn">Check</button>
+      </form>
+      <div id="lookupMsg" class="hidden" style="margin-top:14px"></div>
+    </div>
+    <div id="rateBox" style="margin-bottom:16px"></div>
+    <div id="result"></div>
+  </main>
+  <div id="footer"></div>
+  <script src="/js/common.js"></script>
+  <script src="/js/track.js"></script>
+</body>
+</html>

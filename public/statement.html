@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Customer Statement — AquaLeaf</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="print-bar"><button class="btn ghost" onclick="history.length > 1 ? history.back() : window.close()">← Back</button><button class="btn" onclick="print()">🖨️ Print / Save PDF</button></div>
+  <div class="doc" id="doc"><div class="empty">Loading statement…</div></div>
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      const q = new URLSearchParams(location.search);
+      let data;
+      try {
+        const mine = q.get('mine') === '1';
+        const range = { from: q.get('from') || '', to: q.get('to') || '' };
+        data = await api(mine ? `/api/customer/statement?${new URLSearchParams(range)}`
+          : `/api/admin/billing/statement?${new URLSearchParams({ customer_id: q.get('customer_id') || '', ...range })}`);
+      } catch (e) {
+        $('#doc').innerHTML = `<div class="empty">${esc(e.message)}${e.status === 401 ? ` — <a href="${q.get('mine') ? '/account' : '/login?role=admin'}">log in</a>` : ''}</div>`;
+        return;
+      }
+      const { customer: c, rows, billed, deposits = 0, collected, previousDue, due, settings: s } = data;
+      SETTINGS = s;
+      document.title = `Statement ${c.name} ${data.from} – ${data.to}`;
+      $('#doc').innerHTML = `
+        <div class="doc-head">
+          <div><div class="brand">${BRAND_SVG}<span>${esc(s.business_name)}</span></div>
+            <div class="small muted" style="margin-top:6px">${esc(s.address)}<br>${esc(s.phone)} · ${esc(s.email)}${s.tax_id ? `<br>Tax ID: ${esc(s.tax_id)}` : ''}</div></div>
+          <div class="right"><div class="doc-title">STATEMENT</div>
+            <div class="small">Period: ${fmtDate(data.from)} – ${fmtDate(data.to)}</div>
+            <div class="small">Generated: ${fmtDate(todayStr())}</div></div>
+        </div>
+        <div style="margin-bottom:18px"><div class="small muted">CUSTOMER</div><strong>${esc(c.name)}</strong><br>${esc(c.address)}${c.line_no ? `<br>Line/Lane: ${esc(c.line_no)}` : ''}<br>${esc(c.phone)} · ${esc(c.email)}</div>
+        <table><thead><tr><th>Date</th><th>Invoice</th><th>Booking</th><th>Items</th><th>Status</th><th class="num">Amount</th><th class="num">Paid</th></tr></thead><tbody>
+          ${rows.length ? rows.map((r) => `<tr><td class="nowrap">${fmtDate(r.scheduled_date)}</td><td>${esc(r.invoice_no || '—')}</td><td>${esc(r.booking_no)}</td>
+            <td class="small">${r.items.map((i) => `${esc(i.name)} × ${i.quantity}`).join(', ')}</td><td>${badge(r.status)}</td>
+            <td class="num">${r.status === 'delivered' ? money(r.amount + r.deposit_amount) : '—'}${r.deposit_amount ? `<div class="small muted">incl. ${money(r.deposit_amount)} deposit</div>` : ''}</td><td class="num">${r.status === 'delivered' ? money(r.collected) : '—'}</td></tr>`).join('')
+            : '<tr><td colspan="7" class="empty">No deliveries in this period.</td></tr>'}
+        </tbody></table>
+        <div class="totals">
+          <div class="summary-row"><span>Previous balance</span><span>${money(previousDue)}</span></div>
+          <div class="summary-row"><span>Billed this period (${rows.filter((r) => r.status === 'delivered').length} deliveries)</span><span>${money(billed)}</span></div>
+          ${deposits ? `<div class="summary-row"><span>Can deposits (refundable)</span><span>${money(deposits)}</span></div>` : ''}
+          <div class="summary-row"><span>Paid online</span><span>− ${money(collected)}</span></div>
+          <div class="summary-row total" style="color:${due > 0 ? 'var(--red-600)' : 'var(--green-700)'}"><span>${due >= 0 ? 'Amount due' : 'Credit'}</span><span>${money(Math.abs(due))}</span></div>
+        </div>
+        <p class="small muted" style="margin-top:28px">${esc(s.invoice_note)}</p>`;
+    })();
+  </script>
+</body>
+</html>

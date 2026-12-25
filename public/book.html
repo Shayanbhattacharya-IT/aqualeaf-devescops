@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Book a Delivery — AquaLeaf</title>
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="header"></div>
+  <main class="container section" id="main">
+    <h1>Book a delivery</h1>
+    <p class="muted">Choose your products, tell us where and when, and pay securely online. No account needed.</p>
+
+    <div class="book-layout" style="margin-top:20px">
+      <div class="stack">
+        <section class="card">
+          <div class="step-title"><span class="n">1</span><h2>Choose products &amp; quantity</h2></div>
+          <div id="pickList"><div class="empty">Loading products…</div></div>
+        </section>
+
+        <form class="card" id="bookForm" novalidate>
+          <div class="step-title"><span class="n">2</span><h2>Your details</h2></div>
+          <div class="alert hidden" id="savedNote" style="margin-bottom:14px"></div>
+          <div class="grid grid-2">
+            <div class="field"><label class="req" for="f-name">Customer name</label><input id="f-name" name="name" required autocomplete="name" maxlength="100"></div>
+            <div class="field"><label class="req" for="f-phone">Contact number</label><input id="f-phone" name="phone" required inputmode="tel" autocomplete="tel" placeholder="10-digit mobile" pattern="\+?[0-9\s\-]{10,18}"></div>
+          </div>
+          <div class="field"><label class="req" for="f-email">Email ID</label><input id="f-email" name="email" type="email" required autocomplete="email"></div>
+          <div class="field"><label class="req" for="f-address">Delivery address</label><textarea id="f-address" name="address" required minlength="5" autocomplete="street-address" placeholder="House / flat, building, street, area, city"></textarea></div>
+          <div class="grid grid-2">
+            <div class="field"><label class="req" for="f-pin">PIN code</label><input id="f-pin" name="pincode" required inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{4,10}" maxlength="10" placeholder="e.g. 700016">
+              <div class="hint" id="pinHint"></div></div>
+            <div class="field"><label for="f-line">Line / Lane No.</label><input id="f-line" name="line_no" placeholder="e.g. Lane 4, Block B" maxlength="50"></div>
+          </div>
+
+          <div class="step-title" style="margin-top:22px"><span class="n">3</span><h2>Delivery schedule</h2></div>
+          <div class="field"><label class="req">How often?</label><div class="chips" id="freqChips"></div></div>
+          <div class="grid grid-2">
+            <div class="field"><label class="req" for="f-date" id="dateLabel">Delivery date</label><input id="f-date" type="date" name="start_date" required></div>
+            <div class="field hidden" id="endWrap"><label for="f-end">Until (end date)</label><input id="f-end" type="date" name="end_date"></div>
+          </div>
+          <div class="field" id="slotWrap"><label class="req">Delivery time slot</label><div class="chips" id="slotChips"><span class="muted small">Loading slots…</span></div></div>
+          <div class="field hidden" id="timeWrap"><label class="req" for="f-time">Delivery time</label><input id="f-time" type="time" name="delivery_time" value="08:00"></div>
+          <div class="field"><label for="f-notes">Notes for the delivery person</label><input id="f-notes" name="notes" maxlength="500" placeholder="Gate code, landmark, call before arriving…"></div>
+        </form>
+      </div>
+
+      <aside class="card book-summary">
+        <h3>Order summary</h3>
+        <div id="sumItems"><p class="muted">No products selected yet.</p></div>
+        <div class="summary-row"><span>Delivery charge</span><span id="sumCharge">—</span></div>
+        <div class="summary-row hidden" id="sumDiscountRow" style="color:var(--green-700)"><span id="sumDiscountLabel">Discount</span><span id="sumDiscount"></span></div>
+        <div class="summary-row"><span>Per delivery</span><span id="sumPer">₹0.00</span></div>
+        <div class="summary-row"><span id="schedSummary" class="muted small"></span></div>
+        <div class="summary-row hidden" id="depositRow"><span>Can deposit <span class="small muted">(refundable)</span></span><span id="sumDeposit"></span></div>
+        <div class="summary-row total"><span>Total to pay now</span><span id="schedTotal">—</span></div>
+        <div class="summary-row"><span>Payment</span><strong>🔒 Razorpay</strong></div>
+        <p class="small muted" style="margin:4px 0 0">UPI, cards, net banking & wallets. Skipped days move to the end of your plan — nothing is lost.</p>
+
+        <div class="field" style="margin-top:12px">
+          <label for="f-coupon">Coupon or referral code</label>
+          <div class="row" style="flex-wrap:nowrap"><input id="f-coupon" placeholder="e.g. WELCOME10" style="text-transform:uppercase"><button type="button" class="btn ghost sm" id="applyCoupon">Apply</button></div>
+          <div class="hint" id="couponHint"></div>
+        </div>
+
+        <div class="alert error hidden" id="formError" style="margin-top:12px"></div>
+        <button class="btn green block" id="submitBtn" style="margin-top:14px">Pay &amp; book</button>
+        <p class="small muted" style="margin:10px 0 0">After payment we confirm your booking, assign a delivery person and send updates on WhatsApp.</p>
+      </aside>
+    </div>
+  </main>
+  <div id="footer"></div>
+  <script src="/js/common.js"></script>
+  <script src="/js/book.js"></script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Staff Login — AquaLeaf</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="login-wrap">
+    <div class="card login-card">
+      <a class="brand" href="/" id="brand"></a>
+      <h1 style="font-size:1.4rem;margin-top:16px" id="title">Staff login</h1>
+      <div class="chips" style="margin-bottom:16px">
+        <a class="chip" href="/login?role=admin" data-role="admin">Admin</a>
+        <a class="chip" href="/login?role=agent" data-role="agent">Delivery agent</a>
+      </div>
+      <form id="loginForm" novalidate>
+        <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required></div>
+        <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
+        <div class="alert error hidden" id="err" style="margin-bottom:12px"></div>
+        <button class="btn block" id="submit">Log in</button>
+      </form>
+      <p class="small muted" style="margin-top:16px">Customers don't need an account — <a href="/">shop</a> or <a href="/track">track a delivery</a>.</p>
+    </div>
+  </div>
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      await loadSettings();
+      $('#brand').innerHTML = `${BRAND_SVG}<span>${esc(SETTINGS.business_name)}</span>`;
+      const role = new URLSearchParams(location.search).get('role');
+      $$('[data-role]').forEach((c) => c.classList.toggle('active', c.dataset.role === role));
+      if (role) $('#title').textContent = role === 'admin' ? 'Admin login' : 'Delivery agent login';
+      const go = (u) => location.replace(u.role === 'admin' ? '/admin' : '/agent');
+      try { const { user } = await api('/api/auth/me'); return go(user); } catch { /* not logged in */ }
+      $('#loginForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        $('#err').classList.add('hidden');
+        withBusy($('#submit'), async () => {
+          try { const { user } = await api('/api/auth/login', { body: formData(e.target) }); go(user); }
+          catch (err) { $('#err').textContent = err.message; $('#err').classList.remove('hidden'); }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

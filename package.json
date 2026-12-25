@@ -1,0 +1,23 @@
+{
+  "name": "aqualeaf",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Water delivery & hydroponics e-commerce with bookings, admin, delivery agents, live tracking and COD billing",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "demo:reset": "node scripts/seed-demo.js",
+    "demo:start": "node --env-file=demo.env server.js",
+    "demo:tunnel": "tools\\cloudflared\\cloudflared.exe tunnel --url http://localhost:3100"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.15.15",
+    "@vercel/functions": "^2.2.13",
+    "express": "^5.1.0",
+    "web-push": "^3.6.7"
+  }
+}

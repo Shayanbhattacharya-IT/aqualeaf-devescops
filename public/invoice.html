@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Invoice — AquaLeaf</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="print-bar"><button class="btn ghost" onclick="history.length > 1 ? history.back() : window.close()">← Back</button><button class="btn" onclick="print()">🖨️ Print / Save PDF</button></div>
+  <div class="doc" id="doc"><div class="empty">Loading invoice…</div></div>
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      const q = new URLSearchParams(location.search);
+      let data;
+      try {
+        data = await api(`/api/invoice/${encodeURIComponent(q.get('id') || '')}${q.get('t') ? `?t=${encodeURIComponent(q.get('t'))}` : ''}`);
+      } catch (e) { $('#doc').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+      const { delivery: d, items, settings: s, subtotal, discount, moves = [] } = data;
+      SETTINGS = s;
+      const payable = d.amount + (d.deposit_amount || 0);
+      const due = Math.round((payable - d.collected) * 100) / 100;
+      document.title = `${d.invoice_no} — ${s.business_name}`;
+      $('#doc').innerHTML = `
+        <div class="doc-head">
+          <div><div class="brand">${BRAND_SVG}<span>${esc(s.business_name)}</span></div>
+            <div class="small muted" style="margin-top:6px">${esc(s.address)}<br>${esc(s.phone)} · ${esc(s.email)}${s.tax_id ? `<br>Tax ID: ${esc(s.tax_id)}` : ''}</div></div>
+          <div class="right"><div class="doc-title">INVOICE</div>
+            <div><strong>${esc(d.invoice_no)}</strong></div>
+            <div class="small">Date: ${fmtDate(d.delivered_at)}</div>
+            <div class="small">Booking: ${esc(d.booking_no)} · Delivery #${d.seq}</div></div>
+        </div>
+        <div class="grid grid-2" style="margin-bottom:18px">
+          <div><div class="small muted">BILL TO</div><strong>${esc(d.name)}</strong><br>${esc(d.address)}${d.pincode ? ` – ${esc(d.pincode)}` : ''}${d.line_no ? `<br>Line/Lane: ${esc(d.line_no)}` : ''}<br>${esc(d.phone)} · ${esc(d.email)}</div>
+          <div><div class="small muted">DELIVERY</div>Scheduled: ${fmtDate(d.scheduled_date)}, ${fmtTime(d.scheduled_time)}<br>Delivered: ${fmtDateTime(d.delivered_at)}<br>
+            Delivery person: ${esc(d.agent_name || '—')}<br>Plan: ${esc(FREQ[d.frequency])}</div>
+        </div>
+        <table><thead><tr><th>Item</th><th>Unit</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead><tbody>
+          ${items.map((i) => `<tr><td>${esc(i.name)}</td><td>${esc(i.unit)}</td><td class="num">${i.quantity}</td><td class="num">${money(i.price)}</td><td class="num">${money(i.price * i.quantity)}</td></tr>`).join('')}
+        </tbody></table>
+        ${moves.length ? `<p class="small" style="margin-top:12px">🫙 Returnable cans: ${moves.map((m) => `${esc(m.name)} — ${m.delivered} delivered, ${m.collected} empties collected${m.deposit_units ? `, deposit for ${m.deposit_units} can${m.deposit_units > 1 ? 's' : ''}` : ''}`).join('; ')}</p>` : ''}
+        <div class="totals">
+          <div class="summary-row"><span>Subtotal</span><span>${money(subtotal)}</span></div>
+          ${d.delivery_charge ? `<div class="summary-row"><span>Delivery charge</span><span>${money(d.delivery_charge)}</span></div>` : ''}
+          ${discount > 0.009 ? `<div class="summary-row"><span>Discount${d.coupon_code ? ` (${esc(d.coupon_code)})` : ''}</span><span>− ${money(discount)}</span></div>` : ''}
+          <div class="summary-row"><span><strong>Order total</strong></span><span><strong>${money(d.amount)}</strong></span></div>
+          ${d.deposit_amount ? `<div class="summary-row"><span>Can deposit (refundable)</span><span>${money(d.deposit_amount)}</span></div>` : ''}
+          <div class="summary-row total"><span>Total payable</span><span>${money(payable)}</span></div>
+          <div class="summary-row"><span>${d.payment_status === 'cod' ? 'Paid (cash)' : 'Paid online (Razorpay)'}</span><span>${money(d.collected)}</span></div>
+          ${due > 0.009 ? `<div class="summary-row" style="font-weight:700;color:var(--red-600)"><span>Balance due</span><span>${money(due)}</span></div>`
+            : '<div class="summary-row" style="font-weight:700;color:var(--green-700)"><span>Status</span><span>✔ Paid in full</span></div>'}
+          ${d.payment_ref && d.payment_status !== 'cod' ? `<div class="small muted right">Payment ref: ${esc(d.payment_ref)}${d.paid_at ? ` · ${fmtDateTime(d.paid_at)}` : ''}</div>` : ''}
+        </div>
+        <p class="small muted" style="margin-top:28px">${esc(s.invoice_note)}</p>`;
+    })();
+  </script>
+</body>
+</html>

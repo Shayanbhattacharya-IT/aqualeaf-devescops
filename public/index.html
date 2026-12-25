@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AquaLeaf — Drinking Water Delivery</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><path d='M20 3C14 12 8 18 8 25a12 12 0 0 0 24 0c0-7-6-13-12-22z' fill='%231f8fd6'/></svg>">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="header"></div>
+
+  <section class="hero">
+    <div class="container">
+      <h1>Pure drinking water, delivered on your schedule</h1>
+      <p>Order 20L cans, bottles and jars. Book a one-time delivery, or get water daily or on alternate days. Pay securely online in seconds.</p>
+      <div class="row" style="margin-top:20px">
+        <a class="btn" href="/book">Book a delivery</a>
+        <a class="btn ghost" href="#shop">Browse products</a>
+        <a class="btn ghost" href="/track">Track my delivery</a>
+      </div>
+      <div class="hero-points"><span>💧 RO + UV purified</span><span>🗓️ Daily &amp; alternate-day plans</span><span>💬 WhatsApp updates</span><span>🔒 Pay online with Razorpay</span></div>
+    </div>
+  </section>
+
+  <section class="section" id="shop">
+    <div class="container">
+      <h2 style="margin:0 0 16px">Our products</h2>
+      <div class="products" id="products"><div class="empty">Loading products…</div></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <h2>How it works</h2>
+      <div class="grid grid-4 how" style="margin-top:24px">
+        <div class="card"><h3>Choose products</h3><p class="muted">Add water cans, bottles and jars to your cart.</p></div>
+        <div class="card"><h3>Pick a plan</h3><p class="muted">One time, alternate days or daily — with a delivery time slot.</p></div>
+        <div class="card"><h3>Pay securely online</h3><p class="muted">Pay the full amount with UPI, card or net banking through Razorpay.</p></div>
+        <div class="card"><h3>Get WhatsApp updates</h3><p class="muted">Booking confirmation, delivery updates and your bills on WhatsApp.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="footer"></div>
+
+  <!-- cart drawer -->
+  <aside class="drawer" id="cart" aria-label="Cart">
+    <div class="modal-head"><h2>Your cart</h2><button class="icon-btn" id="closeCart" aria-label="Close">×</button></div>
+    <div class="drawer-body" id="cartBody"></div>
+    <div class="drawer-foot">
+      <div class="summary-row total"><span>Per delivery</span><span id="cartTotal">₹0.00</span></div>
+      <button class="btn green block" id="checkoutBtn" style="margin-top:12px">Book delivery →</button>
+    </div>
+  </aside>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/shop.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+# Production: the app + Caddy (automatic free HTTPS certificates from Let's Encrypt).
+# 1. Point your domain's DNS "A" record at this server's IP.
+# 2. cp .env.example .env  and fill it in.
+# 3. docker compose up -d --build
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATA_DIR: /data
+      TRUST_PROXY: "1"
+    volumes:
+      - aqualeaf-data:/data
+
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  aqualeaf-data:
+  caddy-data:
+  caddy-config:

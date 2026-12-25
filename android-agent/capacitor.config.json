@@ -1,0 +1,19 @@
+{
+  "appId": "com.aqualeaf.agent",
+  "appName": "AquaLeaf Agent",
+  "webDir": "www",
+  "server": {
+    "url": "https://YOUR-DOMAIN/agent",
+    "cleartext": false,
+    "errorPath": "index.html"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0b3a5b"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#1f8fd6"
+    }
+  }
+}
