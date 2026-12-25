@@ -4,41 +4,46 @@ pipeline {
 
     options {
         timestamps()
+        skipDefaultCheckout(true)
     }
 
     stages {
 
         stage('Checkout') {
             steps {
-                echo 'AquaLeaf source code checked out from GitHub'
+                echo 'Checking out AquaLeaf source code'
                 checkout scm
             }
         }
 
-        stage('Environment Check') {
+        stage('Docker Environment Check') {
             steps {
-                sh 'node --version'
-                sh 'npm --version'
                 sh 'docker --version'
-            }
-        }
-
-        stage('Install Dependencies') {
-            steps {
-                sh 'npm ci'
+                sh 'docker version'
             }
         }
 
         stage('Build Docker Image') {
             steps {
-                sh 'docker build -t aqualeaf:jenkins-build .'
+                echo 'Building AquaLeaf Docker image'
+
+                sh """
+                    docker build \
+                    -t aqualeaf:build-${BUILD_NUMBER} .
+                """
+            }
+        }
+
+        stage('Verify Docker Image') {
+            steps {
+                sh 'docker image inspect aqualeaf:build-${BUILD_NUMBER}'
             }
         }
     }
 
     post {
         success {
-            echo 'AquaLeaf pipeline completed successfully!'
+            echo 'AquaLeaf Docker build completed successfully!'
         }
 
         failure {
