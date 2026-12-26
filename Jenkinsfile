@@ -34,6 +34,22 @@ pipeline {
             }
         }
 
+        stage('Trivy Security Scan') {
+            steps {
+                echo 'Scanning AquaLeaf image for vulnerabilities'
+
+                sh """
+                    docker run --rm \
+                    -v /var/run/docker.sock:/var/run/docker.sock \
+                    -v trivy-cache:/root/.cache/ \
+                    aquasec/trivy:latest image \
+                    --severity HIGH,CRITICAL \
+                    --exit-code 0 \
+                    aqualeaf:build-${BUILD_NUMBER}
+                """
+            }
+        }
+
         stage('Verify Docker Image') {
             steps {
                 sh 'docker image inspect aqualeaf:build-${BUILD_NUMBER}'
@@ -43,11 +59,11 @@ pipeline {
 
     post {
         success {
-            echo 'AquaLeaf Docker build completed successfully!'
+            echo 'AquaLeaf build and security scan completed!'
         }
 
         failure {
-            echo 'AquaLeaf pipeline failed. Check the console output.'
+            echo 'Pipeline failed. Check the console output.'
         }
     }
 }
