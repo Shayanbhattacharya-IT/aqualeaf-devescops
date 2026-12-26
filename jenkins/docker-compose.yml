@@ -1,0 +1,25 @@
+
+services:
+  jenkins:
+    build:
+      context: "."
+      dockerfile: "Dockerfile"
+
+    container_name: aqualeaf-jenkins
+    image: aqualeaf-jenkins:latest
+    restart: unless-stopped
+
+    ports:
+      - "8081:8080"
+      - "50000:50000"
+
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+
+    group_add:
+      - "0"
+
+volumes:
+  jenkins_home:
+    driver: local
