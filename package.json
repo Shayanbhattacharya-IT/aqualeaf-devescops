@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@libsql/client": "^0.15.15",
+    "@prometheus-io/client": "^0.16.1",
     "@vercel/functions": "^2.2.13",
     "express": "^5.1.0",
     "web-push": "^3.6.7"

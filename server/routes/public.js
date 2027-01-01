@@ -5,6 +5,7 @@ const {
   one, all, run, fail, bad, str, intId, round2, cleanPhone, getSettings, fmtDate, rateLimit, setting, esc,
 } = require('../util');
 const B = require('../booking');
+const metrics = require('../metrics');
 const P = require('../payments');
 const razorpay = require('../razorpay');
 const { notifyAdmins } = require('../notify');
@@ -46,29 +47,115 @@ r.post('/quote', (req, res) => {
 
 // Booking → payment: the booking is saved as "awaiting payment" and the customer is sent to pay the full amount.
 r.post('/bookings', async (req, res) => {
-  rateLimit(`book:${req.ip}`, 15, 3600e3, 'Too many bookings from this connection. Please call us to book.');
-  const id = B.createBooking(B.parseBooking(req.body));
-  const b = one('SELECT * FROM bookings WHERE id = ?', id);
-  let payUrl = null, payError = null;
-  try { payUrl = await P.paymentUrl(b, req); } catch (e) { payError = e.message; }
-  res.status(201).json({ booking_no: b.booking_no, tracking_id: b.tracking_id, phone: b.phone, total: b.total_amount, pay_url: payUrl, pay_error: payError });
+  const startedAt = process.hrtime.bigint();
+  let outcome = 'failure';
+
+  try {
+    rateLimit(`book:${req.ip}`, 15, 3600e3, 'Too many bookings from this connection. Please call us to book.');
+
+    const id = B.createBooking(B.parseBooking(req.body));
+    const b = one('SELECT * FROM bookings WHERE id = ?', id);
+
+    outcome = 'success';
+    let payUrl = null, payError = null;
+
+    try {
+      payUrl = await P.paymentUrl(b, req);
+    } catch (e) {
+      payError = e.message;
+      metrics.businessEventsTotal.inc({ operation: 'payment_link', outcome: 'failure' });
+    }
+
+    metrics.businessEventsTotal.inc({ operation: 'booking', outcome });
+
+    res.status(201).json({
+      booking_no: b.booking_no,
+      tracking_id: b.tracking_id,
+      phone: b.phone,
+      total: b.total_amount,
+      pay_url: payUrl,
+      pay_error: payError,
+    });
+  } catch (err) {
+    metrics.businessEventsTotal.inc({ operation: 'booking', outcome: 'failure' });
+    throw err;
+  } finally {
+    const duration = Number(process.hrtime.bigint() - startedAt) / 1e9;
+    metrics.businessOperationDuration.observe(
+      { operation: 'booking', outcome },
+      duration
+    );
+  }
 });
 
 // "Pay now" again (e.g. the customer closed the payment page): booking number + phone.
 r.post('/bookings/pay', async (req, res) => {
-  rateLimit(`pay:${req.ip}`, 30, 600e3);
-  const b = one('SELECT * FROM bookings WHERE booking_no = ? AND phone = ?', str(req.body.booking_no, 20).toUpperCase(), cleanPhone(req.body.phone));
-  if (!b) fail(404, 'No booking matches this booking number and phone');
-  if (b.payment_status !== 'unpaid') return res.json({ paid: true, tracking_id: b.tracking_id });
-  res.json({ paid: false, pay_url: await P.paymentUrl(b, req) });
+  const startedAt = process.hrtime.bigint();
+  let outcome = 'failure';
+
+  try {
+    rateLimit(`pay:${req.ip}`, 30, 600e3);
+
+    const b = one(
+      'SELECT * FROM bookings WHERE booking_no = ? AND phone = ?',
+      str(req.body.booking_no, 20).toUpperCase(),
+      cleanPhone(req.body.phone)
+    );
+
+    if (!b) fail(404, 'No booking matches this booking number and phone');
+
+    if (b.payment_status !== 'unpaid') {
+      outcome = 'already_paid';
+      return res.json({ paid: true, tracking_id: b.tracking_id });
+    }
+
+    const payUrl = await P.paymentUrl(b, req);
+    outcome = 'success';
+
+    res.json({ paid: false, pay_url: payUrl });
+  } catch (err) {
+    throw err;
+  } finally {
+    metrics.businessEventsTotal.inc({
+      operation: 'payment_link',
+      outcome,
+    });
+
+    metrics.businessOperationDuration.observe(
+      { operation: 'payment_link', outcome },
+      Number(process.hrtime.bigint() - startedAt) / 1e9
+    );
+  }
 });
 
 r.post('/track/lookup', (req, res) => {
-  rateLimit(`lookup:${req.ip}`, 30, 600e3);
-  const b = one('SELECT booking_no, status, tracking_id, payment_status FROM bookings WHERE booking_no = ? AND phone = ?',
-    str(req.body.booking_no, 20).toUpperCase(), cleanPhone(req.body.phone));
-  if (!b) fail(404, 'No booking matches this booking number and phone');
-  res.json(b);
+  const startedAt = process.hrtime.bigint();
+  let outcome = 'not_found';
+
+  try {
+    rateLimit(`lookup:${req.ip}`, 30, 600e3);
+
+    const b = one(
+      'SELECT booking_no, status, tracking_id, payment_status FROM bookings WHERE booking_no = ? AND phone = ?',
+      str(req.body.booking_no, 20).toUpperCase(),
+      cleanPhone(req.body.phone)
+    );
+
+    if (!b) fail(404, 'No booking matches this booking number and phone');
+
+    outcome = 'found';
+    res.json(b);
+  } finally {
+    metrics.businessEventsTotal.inc({
+      operation: 'tracking_lookup',
+      outcome,
+    });
+
+    metrics.businessOperationDuration.observe(
+      { operation: 'tracking_lookup', outcome },
+      Number(process.hrtime.bigint() - startedAt) / 1e9
+    );
+  }
 });
 
 // ---------------------------------------------------------------- Razorpay
@@ -106,6 +193,7 @@ function testBooking(q) {
   if (!b || str(q.t, 100) !== P.testToken(b.booking_no)) fail(403, 'Invalid payment link');
   return b;
 }
+
 r.get('/payments/test', (req, res) => {
   const b = testBooking(req.query);
   const cur = setting('currency', '₹');
@@ -128,13 +216,41 @@ r.get('/payments/test', (req, res) => {
     document.getElementById('cancel')?.addEventListener('click', () => go('cancelled'));
   </script></body></html>`);
 });
+
 r.post('/payments/test/complete', (req, res) => {
-  const b = testBooking(req.body);
-  if (req.body.outcome === 'paid') {
-    B.markPaid(b.id, { amount: b.total_amount, reference: `TEST-${Date.now().toString(36).toUpperCase()}` });
-    return res.json({ redirect: `/track?id=${b.tracking_id}&paid=1` });
+  const startedAt = process.hrtime.bigint();
+  let outcome = 'failure';
+
+  try {
+    const b = testBooking(req.body);
+
+    if (req.body.outcome === 'paid') {
+      B.markPaid(b.id, {
+        amount: b.total_amount,
+        reference: `TEST-${Date.now().toString(36).toUpperCase()}`
+      });
+
+      outcome = 'paid';
+      return res.json({
+        redirect: `/track?id=${b.tracking_id}&paid=1`
+      });
+    }
+
+    outcome = 'cancelled';
+    res.json({
+      redirect: `/track?id=${b.tracking_id}&payment=failed`
+    });
+  } finally {
+    metrics.businessEventsTotal.inc({
+      operation: 'test_payment',
+      outcome
+    });
+
+    metrics.businessOperationDuration.observe(
+      { operation: 'test_payment', outcome },
+      Number(process.hrtime.bigint() - startedAt) / 1e9
+    );
   }
-  res.json({ redirect: `/track?id=${b.tracking_id}&payment=failed` });
 });
 
 // ---------------------------------------------------------------- tracking & ratings
@@ -147,21 +263,44 @@ function bookingByTid(tid) {
 }
 
 r.get('/track/:tid', (req, res) => {
-  const b = bookingByTid(req.params.tid);
-  const items = all('SELECT name, unit, price, quantity FROM booking_items WHERE booking_id = ?', b.id);
-  const deliveries = all(`SELECT d.id, d.seq, d.scheduled_date, d.scheduled_time, d.status, d.amount, d.deposit_amount, d.collected,
-      d.invoice_no, d.started_at, d.delivered_at, d.note, u.name AS agent_name, u.phone AS agent_phone,
-      s.start_time AS slot_start, s.end_time AS slot_end, r.rating, r.comment AS rating_comment
-    FROM deliveries d LEFT JOIN users u ON u.id = d.agent_id LEFT JOIN time_slots s ON s.id = d.slot_id
-    LEFT JOIN ratings r ON r.delivery_id = d.id WHERE d.booking_id = ? ORDER BY d.scheduled_date, d.seq`, b.id);
-  const t = sch.today();
-  const active = deliveries.find((d) => d.status === 'out_for_delivery')
-    || deliveries.find((d) => d.status === 'scheduled' && d.scheduled_date >= t) || null;
-  const containers = all(`SELECT p.name, c.held, c.deposit_units, p.deposit FROM customer_containers c JOIN products p ON p.id = c.product_id
-    WHERE c.customer_id = ? AND (c.held > 0 OR c.deposit_units > 0)`, b.customer_id);
-  const ownsIt = currentCustomer(req)?.id === b.customer_id;
-  for (const k of ['customer_id', 'agent_id', 'id', 'referred_by', 'payment_link_id', 'payment_link_url']) delete b[k];
-  res.json({ booking: b, items, active, deliveries, containers, settings: getSettings(), logged_in: ownsIt, payment_mode: P.mode() });
+  const startedAt = process.hrtime.bigint();
+  let outcome = 'failure';
+
+  try {
+    const b = bookingByTid(req.params.tid);
+    const items = all('SELECT name, unit, price, quantity FROM booking_items WHERE booking_id = ?', b.id);
+
+    const deliveries = all(`SELECT d.id, d.seq, d.scheduled_date, d.scheduled_time, d.status, d.amount, d.deposit_amount, d.collected,
+        d.invoice_no, d.started_at, d.delivered_at, d.note, u.name AS agent_name, u.phone AS agent_phone,
+        s.start_time AS slot_start, s.end_time AS slot_end, r.rating, r.comment AS rating_comment
+      FROM deliveries d LEFT JOIN users u ON u.id = d.agent_id LEFT JOIN time_slots s ON s.id = d.slot_id
+      LEFT JOIN ratings r ON r.delivery_id = d.id WHERE d.booking_id = ? ORDER BY d.scheduled_date, d.seq`, b.id);
+
+    const t = sch.today();
+    const active = deliveries.find((d) => d.status === 'out_for_delivery')
+      || deliveries.find((d) => d.status === 'scheduled' && d.scheduled_date >= t) || null;
+
+    const containers = all(`SELECT p.name, c.held, c.deposit_units, p.deposit FROM customer_containers c JOIN products p ON p.id = c.product_id
+      WHERE c.customer_id = ? AND (c.held > 0 OR c.deposit_units > 0)`, b.customer_id);
+
+    const ownsIt = currentCustomer(req)?.id === b.customer_id;
+
+    for (const k of ['customer_id', 'agent_id', 'id', 'referred_by', 'payment_link_id', 'payment_link_url']) delete b[k];
+
+    outcome = 'success';
+
+    res.json({ booking: b, items, active, deliveries, containers, settings: getSettings(), logged_in: ownsIt, payment_mode: P.mode() });
+  } finally {
+    metrics.businessEventsTotal.inc({
+      operation: 'tracking_details',
+      outcome,
+    });
+
+    metrics.businessOperationDuration.observe(
+      { operation: 'tracking_details', outcome },
+      Number(process.hrtime.bigint() - startedAt) / 1e9
+    );
+  }
 });
 
 r.post('/track/:tid/rate', (req, res) => {

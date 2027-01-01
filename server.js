@@ -4,10 +4,12 @@ const express = require('express');
 const { port } = require('./server/config');
 const { db, HttpError } = require('./server/util');
 const backup = require('./server/backup');
+const metrics = require('./server/metrics');
 
 const isProd = process.env.NODE_ENV === 'production';
 const app = express();
 app.disable('x-powered-by');
+app.use(metrics.metricsMiddleware);
 
 // Behind a reverse proxy (Caddy / Nginx / Render / Railway) trust X-Forwarded-* so req.secure and req.ip are right.
 app.set('trust proxy', process.env.TRUST_PROXY ?? (isProd ? 1 : false));
@@ -68,6 +70,20 @@ const server = app.listen(port, () => {
   if (!process.env.SMS_PROVIDER) console.log('  SMS:     not configured — OTP codes are shown on screen (local testing only)');
 });
 backup.startBackups();
+const metricsServer = require('http').createServer(async (_req, res) => {
+  try {
+    res.setHeader('Content-Type', metrics.register.contentType);
+    res.end(await metrics.register.metrics());
+  } catch (err) {
+    console.error('Metrics endpoint error:', err);
+    res.statusCode = 500;
+    res.end('Unable to collect metrics');
+  }
+});
+
+metricsServer.listen(9464, '0.0.0.0', () => {
+  console.log('Prometheus metrics available on port 9464');
+});
 
 function shutdown() {
   server.close(() => { db.close(); process.exit(0); });
